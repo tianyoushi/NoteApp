@@ -32,6 +32,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build notification bundle
+        run: npm run build:notify
+
       - name: Sync web assets
         run: npx cap sync android
 

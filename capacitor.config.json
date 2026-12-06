@@ -1,5 +1,10 @@
 {
   "appId": "com.shike.cl.app",
   "appName": "食刻",
-  "webDir": "www"
+  "webDir": "www",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
 }

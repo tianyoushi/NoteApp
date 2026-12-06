@@ -2,7 +2,6 @@
   'use strict';
 
   const KEY = {
-    notified: 'shike.notified.v1',
     mealPref: 'shike.mealPref.v1',
   };
 
@@ -78,9 +77,7 @@
   const store = {
     meals: [],
     events: [],
-    notified: read(KEY.notified, {}),
   };
-  if (!store.notified || typeof store.notified !== 'object') store.notified = {};
 
   const uid = () => 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -149,8 +146,7 @@
     if (!todays.length) {
       $('#todayMeals').innerHTML = `
         <div class="empty-state">
-          <p>今天还没有入口记录。</p>
-          <span>第一口吃了什么？</span>
+          <p>今天还没有记录。</p>
         </div>`;
     } else {
       $('#todayMeals').innerHTML = todays.map((m) => {
@@ -201,8 +197,7 @@
     if (!items.length) {
       $('#homeDays').innerHTML = `
         <div class="empty-state small">
-          <p>还没有值得记住的日子。</p>
-          <span>去「重要日子」记下一件。</span>
+          <p>还没有重要时刻。</p>
         </div>`;
       return;
     }
@@ -271,7 +266,6 @@
         <section class="card empty-card">
           <div class="empty-state">
             <p>过去两周还没有饮食记录。</p>
-            <span>从今天这一口开始，慢慢记下来。</span>
             <button class="btn btn-primary" type="button" data-jump="today">去记录今天</button>
           </div>
         </section>`;
@@ -317,7 +311,7 @@
     const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
     if (!top.length) {
-      $('#topFoods').innerHTML = '<p class="muted-line">还没有足够的数据，先好好吃几顿。</p>';
+      $('#topFoods').innerHTML = '<p class="muted-line">暂无数据</p>';
     } else {
       const max = top[0][1];
       $('#topFoods').innerHTML = top.map(([name, n]) => `
@@ -331,7 +325,7 @@
     }
 
     if (!recentMeals.length) {
-      $('#reviewSummary').textContent = '还没有记录。今天吃了什么？写下来，两周后回头看会很有意思。';
+      $('#reviewSummary').textContent = '暂无数据';
     } else {
       const mostMeal = MEALS
         .map((m) => ({ label: m.label, n: recentMeals.filter((x) => x.meal === m.key).length }))
@@ -342,12 +336,11 @@
       ];
       if (top.length) parts.push(`出现最多的是「${top[0][0]}」，共 ${top[0][1]} 次。`);
       if (mostMeal && mostMeal.n) parts.push(`记录最勤的是${mostMeal.label}。`);
-      parts.push(recordedDays.length >= 10 ? '记录很稳定，继续保持。' : '坚持记录，会更了解自己的口味。');
       $('#reviewSummary').textContent = parts.join('');
     }
   }
 
-  /* ---------- 渲染：重要日子 ---------- */
+  /* ---------- 渲染：重要时刻 ---------- */
 
   function eventItem(e, today) {
     const d = parseDs(e.date);
@@ -355,7 +348,6 @@
     const overdue = !e.done && e.date < today;
     const meta = [`${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${weekdayZh(d)}`];
     if (e.time) meta.push(e.time);
-    if (e.note) meta.push(e.note);
 
     return `
       <div class="event-item${e.done ? ' is-done' : ''}${overdue ? ' is-overdue' : ''}">
@@ -380,23 +372,6 @@
       </div>`;
   }
 
-  function renderNotifyRow() {
-    const wrap = $('#notifyRow');
-    if (!('Notification' in window)) {
-      wrap.innerHTML = '<span class="notify-text">当前浏览器不支持系统通知，提醒会显示在应用内。</span>';
-      return;
-    }
-
-    const permission = Notification.permission;
-    if (permission === 'granted') {
-      wrap.innerHTML = '<span class="notify-dot ok"></span><span class="notify-text">浏览器提醒已开启，打开应用时会通知你。</span>';
-    } else if (permission === 'denied') {
-      wrap.innerHTML = '<span class="notify-dot off"></span><span class="notify-text">通知已被浏览器禁止，可在站点设置中重新开启。</span>';
-    } else {
-      wrap.innerHTML = '<button class="text-link" type="button" data-notify>开启浏览器提醒</button><span class="notify-text">只在应用打开时生效。</span>';
-    }
-  }
-
   function renderDays() {
     const today = todayStr();
     const pending = store.events
@@ -416,58 +391,31 @@
 
     $('#pendingList').innerHTML = pending.length
       ? pending.map((e) => eventItem(e, today)).join('')
-      : `<div class="empty-state small"><p>没有待提醒的事。</p><span>在左边记下一个重要的日子吧。</span></div>`;
+      : `<div class="empty-state small"><p>暂无待提醒事项。</p></div>`;
 
     $('#doneList').innerHTML = done.map((e) => eventItem(e, today)).join('');
-    renderNotifyRow();
   }
 
-  /* ---------- 提醒 ---------- */
+  /* ---------- 应用通知 ---------- */
 
-  function nowHM() {
-    const d = new Date();
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  function hasUpcomingEvent() {
+    const now = Date.now();
+    return store.events.some((e) => {
+      if (e.done || !e.date) return false;
+      const [y, m, d] = e.date.split('-').map(Number);
+      const [hh, mm] = (e.time || '09:00').split(':').map(Number);
+      const at = new Date(y, m - 1, d, hh, mm, 0, 0);
+      return !Number.isNaN(at.getTime()) && at.getTime() > now;
+    });
   }
 
-  function fireNotifications() {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    const today = todayStr();
-    const current = nowHM();
-    let changed = false;
-
-    store.events
-      .filter((e) => !e.done && e.date <= today)
-      .forEach((e) => {
-        if (e.time && e.date === today && e.time > current) return;
-        if (store.notified[e.id] === today) return;
-        try {
-          new Notification('食刻 · 重要日子', {
-            body: `${e.title}${e.time ? ' · ' + e.time : ''}${e.date < today ? '（已逾期）' : '（今天）'}`,
-            tag: 'shike-' + e.id,
-          });
-          store.notified[e.id] = today;
-          changed = true;
-        } catch {
-          /* 忽略单次通知失败 */
-        }
-      });
-
-    if (changed) write(KEY.notified, store.notified);
-  }
-
-  async function enableNotify() {
-    if (!('Notification' in window)) return;
+  async function syncNativeNotifications(requestPermission = false) {
+    if (!window.ShikeNotify) return null;
     try {
-      const result = await Notification.requestPermission();
-      renderNotifyRow();
-      if (result === 'granted') {
-        toast('浏览器提醒已开启');
-        fireNotifications();
-      } else if (result === 'denied') {
-        toast('通知权限被拒绝，可在浏览器设置中修改');
-      }
-    } catch {
-      toast('开启提醒失败，请稍后再试');
+      return await ShikeNotify.sync(store.events, requestPermission);
+    } catch (err) {
+      console.warn('通知排程失败', err);
+      return { native: true, granted: true, scheduled: 0, failed: true };
     }
   }
 
@@ -533,6 +481,7 @@
       toast('更新失败，请稍后重试');
       return;
     }
+    await syncNativeNotifications(false);
     renderAll();
     toast(nextDone ? '已完成，辛苦了' : '已恢复为待提醒');
   }
@@ -544,14 +493,13 @@
 
     try {
       await ShikeDB.deleteEvent(id);
-      delete store.notified[id];
-      write(KEY.notified, store.notified);
       await syncFromDb();
     } catch (err) {
       console.error(err);
       toast('删除失败，请稍后重试');
       return;
     }
+    await syncNativeNotifications(false);
     renderAll();
     toast('已删除');
   }
@@ -592,7 +540,6 @@
       const title = $('#evTitle').value.trim();
       const date = $('#evDate').value;
       const time = $('#evTime').value;
-      const note = $('#evNote').value.trim();
 
       if (!title) {
         $('#evTitle').focus();
@@ -603,17 +550,18 @@
         return;
       }
 
+      let notifyResult = null;
       try {
         await ShikeDB.addEvent({
           id: uid(),
           title,
           date,
           time,
-          note,
           done: false,
           createdAt: Date.now(),
         });
         await syncFromDb();
+        notifyResult = await syncNativeNotifications(true);
       } catch (err) {
         console.error(err);
         toast('保存失败，请稍后重试');
@@ -622,10 +570,16 @@
 
       $('#evTitle').value = '';
       $('#evTime').value = '';
-      $('#evNote').value = '';
       $('#evDate').value = todayStr();
       renderAll();
-      toast('已记下这件重要的事');
+
+      if (notifyResult && notifyResult.failed) {
+        toast('已记下，但提醒排程失败');
+      } else if (notifyResult && notifyResult.native && !notifyResult.granted) {
+        toast('已记下，但通知权限未开启');
+      } else {
+        toast('已记下重要时刻');
+      }
     });
 
     document.addEventListener('click', (ev) => {
@@ -668,10 +622,6 @@
         removeEvent(delEvent.dataset.delEvent);
         return;
       }
-
-      if (target.closest('[data-notify]')) {
-        enableNotify();
-      }
     });
   }
 
@@ -689,12 +639,11 @@
     bindEvents();
     renderAll();
     showView('today');
+    syncNativeNotifications(hasUpcomingEvent());
 
     let lastDay = todayStr();
-    fireNotifications();
 
     setInterval(() => {
-      fireNotifications();
       const now = todayStr();
       if (now !== lastDay) {
         const dateInput = $('#evDate');
@@ -706,8 +655,7 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        fireNotifications();
-        renderAll();
+        syncNativeNotifications(false);
       }
     });
   }

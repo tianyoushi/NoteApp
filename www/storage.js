@@ -25,7 +25,6 @@
       title TEXT NOT NULL,
       date TEXT NOT NULL,
       time TEXT NOT NULL DEFAULT '',
-      note TEXT NOT NULL DEFAULT '',
       done INTEGER NOT NULL DEFAULT 0,
       created_at INTEGER NOT NULL
     );
@@ -120,13 +119,12 @@
           if (!e || typeof e.title !== 'string' || !e.title.trim()) return;
           const createdAt = Number(e.createdAt) || Date.now();
           db.run(
-            'INSERT OR IGNORE INTO events (id, title, date, time, note, done, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT OR IGNORE INTO events (id, title, date, time, done, created_at) VALUES (?, ?, ?, ?, ?, ?)',
             [
               e.id || uid(),
               e.title,
               typeof e.date === 'string' && e.date ? e.date : dstr(new Date(createdAt)),
               typeof e.time === 'string' ? e.time : '',
-              typeof e.note === 'string' ? e.note : '',
               e.done ? 1 : 0,
               createdAt,
             ]
@@ -231,14 +229,13 @@
     async listEvents() {
       ensureReady();
       const rows = rowObjects(
-        db.exec('SELECT id, title, date, time, note, done, created_at FROM events ORDER BY created_at ASC')
+        db.exec('SELECT id, title, date, time, done, created_at FROM events ORDER BY created_at ASC')
       );
       return rows.map((r) => ({
         id: r.id,
         title: r.title,
         date: r.date,
         time: r.time || '',
-        note: r.note || '',
         done: !!r.done,
         createdAt: r.created_at,
       }));
@@ -265,13 +262,12 @@
     async addEvent(event) {
       ensureReady();
       db.run(
-        'INSERT INTO events (id, title, date, time, note, done, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO events (id, title, date, time, done, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         [
           event.id,
           event.title,
           event.date,
           event.time || '',
-          event.note || '',
           event.done ? 1 : 0,
           event.createdAt,
         ]

@@ -5,13 +5,18 @@
   "description": "食刻 · 吃好，记住（H5 + Capacitor）",
   "scripts": {
     "serve": "node serve.cjs",
-    "sync": "cap sync android"
+    "sync": "cap sync android",
+    "build:notify": "esbuild src/notify.js --bundle --format=iife --minify --outfile=www/notify.js"
   },
   "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/cli": "^8.6.3",
-    "@capacitor/core": "^8.6.3"
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/local-notifications": "^8.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
