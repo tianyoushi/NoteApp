@@ -3,6 +3,9 @@
 buildscript {
     
     repositories {
+        // Maven Central 对共享 CI IP 会限流，优先走镜像
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
         google()
         mavenCentral()
     }
@@ -19,6 +22,9 @@ apply from: "variables.gradle"
 
 allprojects {
     repositories {
+        // 同上，避免 Maven Central 429 导致依赖解析失败
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
         google()
         mavenCentral()
     }
