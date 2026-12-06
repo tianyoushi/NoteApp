@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4eee2" />
+  <title>食刻 · 吃好，记住</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">
+        <div class="seal" aria-hidden="true">食</div>
+        <div class="brand-text">
+          <strong>食刻</strong>
+          <span>吃好，记住</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-btn active" type="button" data-view="today">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.1" />
+            <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6" />
+          </svg>
+          <span>今天</span>
+        </button>
+        <button class="nav-btn" type="button" data-view="review">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 20.5h16" />
+            <path d="M7 20.5v-5M11 20.5v-10M15 20.5v-3M19 20.5v-12" />
+          </svg>
+          <span>两周饮食</span>
+        </button>
+        <button class="nav-btn" type="button" data-view="days">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8.6c0-3.3-2.7-6-6-6s-6 2.7-6 6c0 5-2.2 6.4-2.2 6.4h16.4S18 13.6 18 8.6Z" />
+            <path d="M10.4 19a1.8 1.8 0 0 0 3.2 0" />
+          </svg>
+          <span>重要日子</span>
+          <em class="nav-badge" id="navBadge" hidden>0</em>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <p class="rail-date" id="railDate"></p>
+        <p class="rail-note">记录只保存在这台设备</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- 今天 -->
+      <section class="view active" id="view-today" aria-labelledby="todayTitle">
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">TODAY · 今天</p>
+            <h1 id="todayTitle">今天吃了什么？</h1>
+          </div>
+          <div class="head-chip" id="todayDate"></div>
+        </header>
+
+        <div class="workbench">
+          <div class="stack">
+            <section class="card add-card">
+              <div class="meal-picker" id="mealPicker" role="group" aria-label="选择餐次"></div>
+              <form class="add-row" id="mealForm">
+                <input class="text-input" id="mealInput" type="text" maxlength="40"
+                  placeholder="番茄炒蛋、米饭、一杯拿铁……" autocomplete="off" enterkeyhint="done" />
+                <button class="btn btn-primary" type="submit">记下</button>
+              </form>
+              <p class="hint">回车快速记录 · 一件小事，也是生活</p>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>今天的餐盘</h2>
+                <span class="count" id="todayCount">0 条</span>
+              </div>
+              <div class="meal-list" id="todayMeals"></div>
+            </section>
+          </div>
+
+          <div class="stack">
+            <section class="card reminder-card">
+              <div class="card-head">
+                <h2>重要日子</h2>
+                <button class="text-link" type="button" data-jump="days">全部</button>
+              </div>
+              <div class="mini-list" id="homeDays"></div>
+            </section>
+
+            <section class="card stats-card">
+              <div class="card-head">
+                <h2>本机手账</h2>
+              </div>
+              <div class="quick-stats">
+                <div>
+                  <strong id="statWeekDays">0</strong>
+                  <span>本周记录天数</span>
+                </div>
+                <div>
+                  <strong id="statAllMeals">0</strong>
+                  <span>累计饮食条数</span>
+                </div>
+              </div>
+              <p class="hint">换一台设备不会自动同步</p>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- 两周回顾 -->
+      <section class="view" id="view-review" aria-labelledby="reviewTitle">
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">REVIEW · 回顾</p>
+            <h1 id="reviewTitle">两周饮食回顾</h1>
+            <p class="sub">过去 14 天，你吃过的每一口都值得被记住。</p>
+          </div>
+        </header>
+
+        <div class="workbench review-workbench">
+          <div class="stack">
+            <section class="card">
+              <div class="card-head">
+                <h2>记录足迹</h2>
+                <span class="count" id="reviewRange">近 14 天</span>
+              </div>
+              <div class="week-strip" id="weekStrip"></div>
+              <div class="stat-row">
+                <div class="stat">
+                  <strong id="statDays">0</strong>
+                  <span>天有记录</span>
+                </div>
+                <div class="stat">
+                  <strong id="statItems">0</strong>
+                  <span>条饮食</span>
+                </div>
+                <div class="stat">
+                  <strong id="statAvg">0</strong>
+                  <span>有记录日均</span>
+                </div>
+              </div>
+            </section>
+
+            <div class="review-list" id="reviewList"></div>
+          </div>
+
+          <aside class="stack">
+            <section class="card">
+              <div class="card-head">
+                <h2>最近常吃</h2>
+              </div>
+              <div class="top-foods" id="topFoods"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-head">
+                <h2>一句话总结</h2>
+              </div>
+              <p class="summary-text" id="reviewSummary"></p>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 重要日子 -->
+      <section class="view" id="view-days" aria-labelledby="daysTitle">
+        <header class="view-head">
+          <div>
+            <p class="eyebrow">MOMENTS · 时刻</p>
+            <h1 id="daysTitle">重要日子</h1>
+            <p class="sub">把要记住的事写下来，到日子它会提醒你。</p>
+          </div>
+        </header>
+
+        <div class="workbench days-workbench">
+          <aside class="stack">
+            <section class="card form-card">
+              <div class="card-head">
+                <h2>记下一件事</h2>
+              </div>
+              <form class="event-form" id="eventForm">
+                <label class="field">
+                  <span>做什么 / 什么日子</span>
+                  <input class="text-input" id="evTitle" type="text" maxlength="40" placeholder="给妈妈订生日蛋糕" required />
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>日期</span>
+                    <input class="text-input" id="evDate" type="date" required />
+                  </label>
+                  <label class="field">
+                    <span>时间（可选）</span>
+                    <input class="text-input" id="evTime" type="time" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>备注（可选）</span>
+                  <input class="text-input" id="evNote" type="text" maxlength="60" placeholder="想提前一天准备……" />
+                </label>
+                <button class="btn btn-primary btn-block" type="submit">记下这件事</button>
+              </form>
+              <div class="notify-row" id="notifyRow"></div>
+              <p class="hint">提醒会在打开应用时触发；之后套壳成 App 可接入系统通知。</p>
+            </section>
+          </aside>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card-head">
+                <h2>待提醒</h2>
+                <span class="count" id="pendingCount">0 件</span>
+              </div>
+              <div class="event-list" id="pendingList"></div>
+            </section>
+
+            <section class="card" id="doneCard" hidden>
+              <div class="card-head">
+                <h2>已完成</h2>
+                <span class="count" id="doneCount">0 件</span>
+              </div>
+              <div class="event-list" id="doneList"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script src="vendor/sql-wasm.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

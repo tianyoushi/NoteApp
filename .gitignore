@@ -1,0 +1,17 @@
+# 依赖
+node_modules/
+
+# Capacitor 同步生成的 Web 资源副本
+android/app/src/main/assets/public/
+
+# Android 构建产物
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+
+# 本地工具产物
+.screenshots/
+.trae-html-share-packages/
+.DS_Store
+*.keystore

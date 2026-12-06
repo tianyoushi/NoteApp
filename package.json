@@ -1,0 +1,17 @@
+{
+  "name": "shike",
+  "version": "0.1.0",
+  "private": true,
+  "description": "食刻 · 吃好，记住（H5 + Capacitor）",
+  "scripts": {
+    "serve": "node serve.cjs",
+    "sync": "cap sync android"
+  },
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3"
+  }
+}
