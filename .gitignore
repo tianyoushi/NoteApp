@@ -15,3 +15,6 @@ android/local.properties
 .trae-html-share-packages/
 .DS_Store
 *.keystore
+
+# 本地签名材料（勿提交）
+signing/

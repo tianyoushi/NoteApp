@@ -16,6 +16,7 @@
       date TEXT NOT NULL,
       meal TEXT NOT NULL,
       text TEXT NOT NULL,
+      photo TEXT NOT NULL DEFAULT '',
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_meals_date ON meals (date);
@@ -63,6 +64,14 @@
   function countRows(table) {
     const result = db.exec(`SELECT COUNT(*) AS n FROM ${table}`);
     return result.length ? result[0].values[0][0] : 0;
+  }
+
+  // 旧数据库没有 photo 列，启动时补上
+  function ensureMealPhotoColumn() {
+    const columns = rowObjects(db.exec('PRAGMA table_info(meals)'));
+    if (columns.some((col) => col.name === 'photo')) return false;
+    db.run("ALTER TABLE meals ADD COLUMN photo TEXT NOT NULL DEFAULT ''");
+    return true;
   }
 
   function getMeta(key) {
@@ -202,8 +211,9 @@
       db = saved ? new SQL.Database(new Uint8Array(saved)) : new SQL.Database();
       db.run(SCHEMA);
 
+      const addedPhoto = ensureMealPhotoColumn();
       const migrated = migrateLegacy();
-      if (migrated || !saved) await persist();
+      if (addedPhoto || migrated || !saved) await persist();
     })();
 
     return initPromise;
@@ -215,13 +225,14 @@
     async listMeals() {
       ensureReady();
       const rows = rowObjects(
-        db.exec('SELECT id, date, meal, text, created_at FROM meals ORDER BY created_at ASC')
+        db.exec('SELECT id, date, meal, text, photo, created_at FROM meals ORDER BY created_at ASC')
       );
       return rows.map((r) => ({
         id: r.id,
         date: r.date,
         meal: r.meal,
         text: r.text,
+        photo: r.photo || '',
         createdAt: r.created_at,
       }));
     },
@@ -243,11 +254,12 @@
 
     async addMeal(meal) {
       ensureReady();
-      db.run('INSERT INTO meals (id, date, meal, text, created_at) VALUES (?, ?, ?, ?, ?)', [
+      db.run('INSERT INTO meals (id, date, meal, text, photo, created_at) VALUES (?, ?, ?, ?, ?, ?)', [
         meal.id,
         meal.date,
         meal.meal,
         meal.text,
+        meal.photo || '',
         meal.createdAt,
       ]);
       await persist();

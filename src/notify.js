@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 
 const native = Capacitor.isNativePlatform();
 
@@ -81,3 +82,45 @@ async function sync(events, requestPermission = false) {
 }
 
 window.ShikeNotify = { native, sync };
+
+// 压缩为 JPEG，避免把几 MB 的原图直接存进 SQLite
+function compressImage(dataUrl, maxWidth = 1280, quality = 0.72) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxWidth / img.width);
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function pickPhoto(source) {
+  // 旧 API 仍然支持 dataUrl，便于直接持久化；新 API 只返回临时文件 URI
+  const photo = await Camera.getPhoto({
+    quality: 72,
+    width: 1280,
+    correctOrientation: true,
+    allowEditing: false,
+    resultType: CameraResultType.DataUrl,
+    source: source === 'camera' ? CameraSource.Camera : CameraSource.Photos,
+    saveToGallery: false,
+  });
+
+  if (!photo.dataUrl) return '';
+  return compressImage(photo.dataUrl);
+}
+
+window.ShikeCamera = { pick: pickPhoto };

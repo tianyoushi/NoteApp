@@ -565,6 +565,62 @@ input[type="time"] {
   padding: 0 24px;
 }
 
+.photo-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.photo-btn {
+  padding: 6px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.65);
+  font-size: 12px;
+  color: var(--ink-soft);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.photo-btn:hover {
+  border-color: rgba(198, 90, 51, 0.35);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.photo-preview {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  margin-left: auto;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(44, 36, 28, 0.72);
+  color: #fff8ef;
+  font-size: 12px;
+  line-height: 1;
+}
+
 .meal-list {
   display: flex;
   flex-direction: column;
@@ -592,6 +648,30 @@ input[type="time"] {
   margin-top: 2px;
   font-size: 11.5px;
   color: var(--muted);
+}
+
+.meal-side {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meal-photo {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+
+.meal-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .icon-btn {
@@ -933,6 +1013,15 @@ input[type="time"] {
   word-break: break-word;
 }
 
+.chip-photo {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 5px;
+  object-fit: cover;
+  cursor: zoom-in;
+}
+
 .chip-x {
   display: inline-flex;
   align-items: center;
@@ -1153,6 +1242,47 @@ input[type="time"] {
 
 .event-item.is-done .event-title-row h3 {
   text-decoration: line-through;
+}
+
+/* ---------- 图片预览 ---------- */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(24, 18, 12, 0.84);
+  backdrop-filter: blur(6px);
+}
+
+.lightbox img {
+  display: block;
+  max-width: min(92vw, 760px);
+  max-height: 82vh;
+  border-radius: 14px;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
+}
+
+.lightbox-close {
+  position: fixed;
+  top: calc(18px + var(--safe-top));
+  right: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff8ef;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 /* ---------- 轻提示 ---------- */

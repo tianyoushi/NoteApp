@@ -93,6 +93,8 @@
   let currentMeal = read(KEY.mealPref, null);
   if (!MEAL_LABEL[currentMeal]) currentMeal = guessMeal();
 
+  let pendingPhoto = '';
+
   let toastTimer = null;
 
   function toast(message) {
@@ -158,7 +160,10 @@
               <p class="meal-text">${esc(m.text)}</p>
               <p class="meal-meta">${MEAL_LABEL[m.meal] || '餐'} · ${pad(t.getHours())}:${pad(t.getMinutes())}</p>
             </div>
-            <button class="icon-btn" type="button" data-del-meal="${esc(m.id)}" aria-label="删除这条记录">${icons.close}</button>
+            <div class="meal-side">
+              ${m.photo ? `<button class="meal-photo" type="button" data-photo-view="${esc(m.id)}" aria-label="查看照片"><img src="${esc(m.photo)}" alt="" /></button>` : ''}
+              <button class="icon-btn" type="button" data-del-meal="${esc(m.id)}" aria-label="删除这条记录">${icons.close}</button>
+            </div>
           </div>`;
       }).join('');
     }
@@ -294,7 +299,9 @@
                   <span class="meal-tag ${g.key}">${g.label}</span>
                   <div class="food-chips">
                     ${g.items.map((item) => `
-                      <span class="food-chip">${esc(item.text)}<button class="chip-x" type="button"
+                      <span class="food-chip">
+                        ${item.photo ? `<img class="chip-photo" src="${esc(item.photo)}" alt="" data-photo-view="${esc(item.id)}" />` : ''}
+                        ${esc(item.text)}<button class="chip-x" type="button"
                         data-del-meal="${esc(item.id)}" aria-label="删除 ${esc(item.text)}">${icons.close}</button></span>`).join('')}
                   </div>
                 </div>`).join('')}
@@ -504,6 +511,51 @@
     toast('已删除');
   }
 
+  function renderPhotoPreview() {
+    const preview = $('#photoPreview');
+    const img = $('#photoPreviewImg');
+    if (!preview || !img) return;
+    if (pendingPhoto) {
+      img.src = pendingPhoto;
+      preview.hidden = false;
+    } else {
+      img.removeAttribute('src');
+      preview.hidden = true;
+    }
+  }
+
+  async function selectPhoto(source) {
+    if (!window.ShikeCamera) {
+      toast('当前环境不支持照片');
+      return;
+    }
+    try {
+      const dataUrl = await ShikeCamera.pick(source);
+      if (!dataUrl) return;
+      pendingPhoto = dataUrl;
+      renderPhotoPreview();
+    } catch (err) {
+      const message = String(err && err.message ? err.message : '');
+      if (/cancel/i.test(message)) return;
+      console.warn('获取照片失败', err);
+      toast('获取照片失败');
+    }
+  }
+
+  function openPhoto(id) {
+    const item = store.meals.find((m) => m.id === id);
+    if (!item || !item.photo) return;
+    $('#lightboxImg').src = item.photo;
+    $('#lightbox').hidden = false;
+  }
+
+  function closeLightbox() {
+    const lightbox = $('#lightbox');
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    $('#lightboxImg').removeAttribute('src');
+  }
+
   function bindEvents() {
     $('#mealForm').addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -520,6 +572,7 @@
           date: todayStr(),
           meal: currentMeal,
           text,
+          photo: pendingPhoto,
           createdAt: Date.now(),
         });
         await syncFromDb();
@@ -530,6 +583,8 @@
       }
 
       input.value = '';
+      pendingPhoto = '';
+      renderPhotoPreview();
       renderAll();
       toast(`已记下：${text}`);
       input.focus();
@@ -597,6 +652,29 @@
         return;
       }
 
+      const photoBtn = target.closest('[data-photo]');
+      if (photoBtn) {
+        selectPhoto(photoBtn.dataset.photo);
+        return;
+      }
+
+      if (target.closest('[data-photo-remove]')) {
+        pendingPhoto = '';
+        renderPhotoPreview();
+        return;
+      }
+
+      const photoView = target.closest('[data-photo-view]');
+      if (photoView) {
+        openPhoto(photoView.dataset.photoView);
+        return;
+      }
+
+      if (target.closest('[data-lightbox-close]') || target.id === 'lightbox') {
+        closeLightbox();
+        return;
+      }
+
       const meal = target.closest('[data-meal]');
       if (meal) {
         currentMeal = meal.dataset.meal;
@@ -622,6 +700,10 @@
         removeEvent(delEvent.dataset.delEvent);
         return;
       }
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeLightbox();
     });
   }
 
